@@ -30,7 +30,7 @@ The rules are data, so they fit any skeleton.
 
 ### Fighting
 
-A blow is written for its target: how far, how high, which foot is in front. Punches, kicks, knees, sword and great sword cuts at any angle, thrusts, blocks, slips, dodges and being hit. Swords also chain directly from the end of the previous cut (`Move::after`) without returning to guard, with `Blow::Spin` and `Blow::Leap` (`#438`). When aiming a rifle upward, the front hand slides up to 2 cm further back to stay on the fore-end (`#441`).
+A blow is written for its target: how far, how high, which foot is in front. Punches, kicks, knees, sword and great sword cuts at any angle, thrusts, blocks, slips, dodges and being hit. All 8 `Arms` styles are now implemented (`#438`, `#461`): `Fists`, `Blade`, `Great`, `Dual` (paired 0.75 m blades), `Staff` (spaced two-hand shaft grip), `Spear` (wide two-hand grip and long lunging thrusts), `Dagger`, and `Hatchet`. Weapon blows chain directly from the end of the previous cut (`Move::after`) without returning to guard, with `Blow::Spin` and `Blow::Leap`. `Blow::Hurt` now scales recoil, spinal whip, arm flail and stagger catch-steps across low/mid/high impact bands and `power` (`0..=1`). When aiming a rifle upward, the front hand slides up to 2 cm further back to stay on the fore-end (`#441`).
 
 ![Kicks](docs/media/kicks.gif)
 
@@ -72,6 +72,14 @@ Tested on 44 moves it had never seen, average distance from the real move:
 
 The trained file is not published, because the moves it learned from are not ours to give away. Everything else on this page works without it.
 
+### Shareable `.fipack` packs, `instinct-studio`, and universal rig isolation
+
+`foreplay-rehearsal` now includes a one-stop batch trainer and packager (`#457`, `#459`):
+
+- **`.fipack` (`FPACK01` / `FPACK02`):** zero-dependency shareable packs holding metadata, FNV-1a64 checksum and trained weights only (no raw clips or third-party keyframes). Built via `rehearse pack` and checked via `rehearse inspect`, or through the desktop GUI (`instinct-studio`, `--features app`).
+- **Universal & extra-rig support (`FPINST02`):** automatically discovers and trains animated non-core bones on humanoids (never discarding extra anatomy, finger, jaw or twist bones) and arbitrary non-humanoid skeletons (quadrupeds, 8-legged arachnids, winged/custom creatures) via `--rig auto|humanoid|universal`.
+- **Strict OSC/MIDI-style bus isolation:** every `RigInstinct` bus carries a typed `RigClass`, canonical OSC namespace (`/rig/biped/core`, `/rig/biped/anatomy`, `/rig/biped/aux`, `/rig/quadruped`, `/rig/arachnid`, `/rig/avian`, `/rig/custom/<slug>`), per-channel addresses and deterministic `schema_hash`. Mixed batches never pool frames or weights across classes, and runtime `predict_checked`/`apply_checked` via `InstinctBus` reject mismatches with `Err(RigError::ClassMismatch)` and zero bone mutation.
+
 ## Try it
 
 ```sh
@@ -90,7 +98,11 @@ cargo run --release -p foreplay-rehearsal -- path/to/animations ../rehearsal --m
 cargo run --release -p foreplay-showcase --example instinct_shots -- out/cuts cuts 2000 near
 cargo run --release -p foreplay-showcase --example together_stills -- out/hug hug Dorian Alma 1.4
 
-# learn four-legged leg swing from horse gaits, or compare weapon swings beside ours
+# build a shareable multi-bus .fipack or inspect one
+cargo run --release -p foreplay-rehearsal -- pack --name "My Pack" --license open --out ../packs path/to/animations
+cargo run --release -p foreplay-rehearsal -- inspect ../packs/my-pack.fipack
+
+# learn four-legged leg swing from horse gaits, or compare weapon swings across all 7 kinds beside ours
 cargo run --release -p foreplay-rehearsal -- path/to/horse_clips --animals
 cargo run --release -p foreplay-rehearsal -- path/to/sword_clips --swings
 ```
